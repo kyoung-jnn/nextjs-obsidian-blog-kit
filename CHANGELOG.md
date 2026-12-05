@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0 — Instagram gallery
+
+- Replace the static gallery list with Instagram Graph API integration
+  (`INSTAGRAM_ACCESS_TOKEN`, `INSTAGRAM_USER_ID`), taking the first slide for
+  carousels and rendering clean caption-free photos and videos.
+- Add PhotoSwipe lightbox zoom to the gallery layout and `POST /api/revalidate-gallery`
+  with a daily GitHub Actions workflow to refresh and warm `/gallery` before
+  signed Instagram CDN URLs expire.
+
 ## 1.1.0 — Blog kit updates
 
 - Add `pnpm blog:update` to apply the latest stable kit tag to blogs made from

@@ -1,0 +1,48 @@
+name: Revalidate gallery
+
+# Periodic sync (once daily at 03:00 KST / 18:00 UTC) + manual trigger from GitHub Actions UI or `gh workflow run`.
+# Refreshes the /gallery cache from Instagram Graph API before signed media_url links expire.
+# Required repo secrets:
+#   - SITE_URL              e.g. https://your-blog.com  (no trailing slash)
+#   - REVALIDATE_SECRET     same value as the deployed env var
+on:
+  schedule:
+    - cron: '0 18 * * *'
+  workflow_dispatch:
+
+jobs:
+  revalidate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Revalidate and warm /gallery
+        env:
+          SITE_URL: ${{ secrets.SITE_URL }}
+          REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SITE_URL}" ] || [ -z "${REVALIDATE_SECRET}" ]; then
+            echo "::error::SITE_URL or REVALIDATE_SECRET secret is not set"
+            exit 1
+          fi
+
+          BASE_URL="${SITE_URL%/}"
+
+          # 1. Invalidate /gallery cache
+          # -L: follow 308/3xx redirects (e.g. www <-> apex, http -> https)
+          response=$(curl -sSL -o /tmp/body.json -w "%{http_code}" \
+            -X POST "${BASE_URL}/api/revalidate-gallery?secret=${REVALIDATE_SECRET}")
+          echo "POST /api/revalidate-gallery -> HTTP ${response}"
+          cat /tmp/body.json
+          echo
+          if [ "${response}" -ne 200 ]; then
+            echo "::error::revalidate failed with HTTP ${response}"
+            exit 1
+          fi
+
+          # 2. Warm /gallery so fresh Instagram media URLs are cached immediately
+          warm_status=$(curl -sSL -o /dev/null -w "%{http_code}" "${BASE_URL}/gallery")
+          echo "GET /gallery -> HTTP ${warm_status}"
+          if [ "${warm_status}" -ne 200 ]; then
+            echo "::error::gallery warm-up failed with HTTP ${warm_status}"
+            exit 1
+          fi
