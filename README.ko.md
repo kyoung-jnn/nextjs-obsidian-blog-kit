@@ -18,6 +18,7 @@
 - **퍼포먼스 최적화** — 정적 생성, 코드 스플리팅, Shiki 구문 강조
 - **SEO 완전 지원** — Sitemap, RSS 피드, JSON-LD, Open Graph
 - **라이트/다크 모드** — Radix Colors 기반 테마
+- **Instagram 갤러리 (선택)** — Instagram 프로페셔널 계정의 사진을 자동 동기화 (PhotoSwipe 줌 + 1일 1회 크론 갱신)
 
 ## 시작하기
 
@@ -129,7 +130,28 @@ const config = {
 }
 ```
 
-파일 하나. 타입 안전. 환경변수 불필요.
+파일 하나. 타입 안전. 기본 블로그 기능에는 환경변수가 필요 없습니다.
+
+## Instagram 갤러리 (선택)
+
+`pnpm blog:setup` 실행 시 `/gallery` 활성화 여부를 제안합니다. 활성화하면 `blog.config.ts` 네비게이션에 `/gallery`가 추가되고, 입력한 Instagram Graph API 설정이 `.env.local`에 저장됩니다.
+
+### 환경 변수
+
+로컬 개발용 `.env.local`과 Vercel Environment Variables에 아래 값을 추가합니다:
+
+```env
+INSTAGRAM_ACCESS_TOKEN=   # Meta Business System User 무기한 토큰
+INSTAGRAM_USER_ID=        # Instagram 프로페셔널(비즈니스/크리에이터) 계정 ID
+REVALIDATE_SECRET=        # POST /api/revalidate-gallery 인증 시크릿
+```
+
+### 매일 자동 갱신 (GitHub Actions)
+
+Instagram CDN `media_url`은 서명이 주기적으로 만료되므로 `.github/workflows/revalidate-gallery.yml`이 하루 1회 자동 실행(및 수동 실행 `workflow_dispatch` 지원)되어 `/gallery` 캐시를 갱신하고 워밍합니다. GitHub 레포지토리 Secrets에 아래 두 값을 등록하세요:
+
+- `SITE_URL` — 배포된 블로그 주소 (예: `https://your-blog.com`, 끝 슬래시 제외)
+- `REVALIDATE_SECRET` — Vercel 환경변수와 동일한 시크릿 값
 
 ## 작동 원리
 

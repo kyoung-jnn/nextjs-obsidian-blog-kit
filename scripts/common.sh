@@ -205,9 +205,10 @@ ensure_vercel_linked() {
     [ -f .vercel/project.json ]
 }
 
-# Push all non-placeholder env vars from .env to Vercel.
+# Push all non-placeholder env vars from an env file (default: .env) to Vercel.
 vercel_env_push() {
-    if [ -z "$VERCEL_CMD" ] || [ ! -f .env ]; then return 1; fi
+    local file="${1:-.env}"
+    if [ -z "$VERCEL_CMD" ] || [ ! -f "$file" ]; then return 1; fi
 
     local count=0
     while IFS='=' read -r key value; do
@@ -218,9 +219,9 @@ vercel_env_push() {
         $VERCEL_CMD env rm "$key" production preview development -y 2>/dev/null
         echo "$value" | $VERCEL_CMD env add "$key" production preview development 2>/dev/null
         count=$((count + 1))
-    done < .env
+    done < "$file"
 
-    success "Pushed $count env var(s) to Vercel"
+    success "Pushed $count env var(s) from $file to Vercel"
 }
 
 # Full deploy flow: link → env push → build & deploy
@@ -237,12 +238,14 @@ vercel_deploy() {
         return 1
     fi
 
-    # Push .env vars to Vercel if the file has content
-    if [ -f .env ] && grep -qE "^[A-Z]" .env 2>/dev/null; then
-        echo ""
-        echo -e "  ${BLUE}Pushing environment variables...${NC}"
-        vercel_env_push
-    fi
+    # Push .env / .env.local vars to Vercel if present
+    for env_file in .env .env.local; do
+        if [ -f "$env_file" ] && grep -qE "^[A-Z]" "$env_file" 2>/dev/null; then
+            echo ""
+            echo -e "  ${BLUE}Pushing environment variables from $env_file...${NC}"
+            vercel_env_push "$env_file"
+        fi
+    done
 
     echo ""
     if [ "$mode" = "prod" ]; then

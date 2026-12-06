@@ -18,6 +18,7 @@ English | [한국어](README.ko.md)
 - **Performance Optimized** — Static generation, code splitting, Shiki syntax highlighting
 - **Full SEO** — Sitemap, RSS feed, JSON-LD structured data, Open Graph
 - **Light/Dark Mode** — Radix Colors based theme across content and comments
+- **Instagram Gallery (Optional)** — Sync photos from an Instagram Business/Creator account with PhotoSwipe zoom and daily auto-revalidation
 
 ## Get Started
 
@@ -129,7 +130,28 @@ const config = {
 }
 ```
 
-One file. Type-safe. No environment variables needed.
+One file. Type-safe. No environment variables needed for core blog features.
+
+## Instagram Gallery (Optional)
+
+`pnpm blog:setup` asks whether you want to enable `/gallery`. When enabled, it adds `/gallery` to `blog.config.ts` navigation and saves your Instagram Graph API credentials to `.env.local`.
+
+### Environment Variables
+
+Add the following to `.env.local` (for local dev) and Vercel Environment Variables (for production):
+
+```env
+INSTAGRAM_ACCESS_TOKEN=   # Meta Business System User never-expiring token
+INSTAGRAM_USER_ID=        # Instagram Business/Creator Account ID
+REVALIDATE_SECRET=        # Shared secret for POST /api/revalidate-gallery
+```
+
+### Daily Auto-Sync (GitHub Actions)
+
+Because Instagram CDN `media_url` links expire periodically, `.github/workflows/revalidate-gallery.yml` runs once daily (and supports manual `workflow_dispatch`) to invalidate and warm `/gallery`. Add two repository secrets in GitHub:
+
+- `SITE_URL` — your deployed blog URL (e.g., `https://your-blog.com`, no trailing slash)
+- `REVALIDATE_SECRET` — same value as the Vercel environment variable
 
 ## How It Works
 

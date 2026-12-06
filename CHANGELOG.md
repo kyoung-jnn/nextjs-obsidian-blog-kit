@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.0 — Guided Instagram gallery setup
+
+- Prompt to enable Instagram Gallery (`/gallery`) during `pnpm blog:setup`,
+  automatically updating `blog.config.ts` navigation and `.env.local`.
+- Check Instagram gallery credentials in `pnpm blog:doctor` when `/gallery` is
+  configured, and push `.env.local` during `pnpm blog:deploy`.
+- Document Instagram gallery setup and daily revalidation in `README.md` and
+  `README.ko.md`.
+
 ## 1.2.0 — Instagram gallery
 
 - Replace the static gallery list with Instagram Graph API integration

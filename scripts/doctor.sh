@@ -66,6 +66,20 @@ if [ -f src/config/blog.config.ts ]; then
     else
         success "Giscus configured"
     fi
+
+    if grep -qE "href: ['\"]/gallery['\"]" src/config/blog.config.ts; then
+        IG_TOKEN_VAL="${INSTAGRAM_ACCESS_TOKEN:-$(get_env_var "INSTAGRAM_ACCESS_TOKEN" ".env.local")}"
+        [ -z "$IG_TOKEN_VAL" ] && IG_TOKEN_VAL="$(get_env_var "INSTAGRAM_ACCESS_TOKEN" ".env")"
+        IG_USER_VAL="${INSTAGRAM_USER_ID:-$(get_env_var "INSTAGRAM_USER_ID" ".env.local")}"
+        [ -z "$IG_USER_VAL" ] && IG_USER_VAL="$(get_env_var "INSTAGRAM_USER_ID" ".env")"
+
+        if [ -n "$IG_TOKEN_VAL" ] && [ -n "$IG_USER_VAL" ]; then
+            success "Instagram gallery configured"
+        else
+            warn "Gallery enabled in navigation, but INSTAGRAM_ACCESS_TOKEN / INSTAGRAM_USER_ID missing in .env.local"
+            WARNINGS=$((WARNINGS + 1))
+        fi
+    fi
 else
     fail "src/config/blog.config.ts not found — run 'pnpm blog:setup'"
     ERRORS=$((ERRORS + 1))

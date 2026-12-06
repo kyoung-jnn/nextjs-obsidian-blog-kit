@@ -169,7 +169,66 @@ else
     success "blog.config.ts exists (src/config/)"
 fi
 
-# ─── 5. Obsidian vault ──────────────────────────────────────────────
+# ─── 5. Instagram Gallery (optional) ─────────────────────────────────
+
+echo ""
+GALLERY_ENABLED=false
+if confirm "Enable Instagram Gallery (/gallery)?"; then
+    GALLERY_ENABLED=true
+
+    # Add /gallery entry to blog.config.ts navigation if missing
+    if [ -f src/config/blog.config.ts ] && ! grep -q "href: '/gallery'" src/config/blog.config.ts && ! grep -q 'href: "/gallery"' src/config/blog.config.ts; then
+        GALLERY_LOCALE="${LOCALE:-$(sed -n "s/.*locale: '\([^']*\)'.*/\1/p" src/config/blog.config.ts | head -1)}"
+        node -e '
+            const fs = require("fs");
+            const locale = process.argv[1];
+            const path = "src/config/blog.config.ts";
+            const src = fs.readFileSync(path, "utf8");
+            const entry = locale === "ko"
+                ? "{ href: '\''/gallery'\'', name: '\''gallery'\'', description: '\''사진 기록'\'' }"
+                : "{ href: '\''/gallery'\'', name: '\''gallery'\'', description: '\''photos'\'' }";
+            const updated = src.replace(
+                /(navigation:\s*\[)([\s\S]*?)(\],)/,
+                (_, open, body, close) => {
+                    const trimmed = body.trim();
+                    if (!trimmed) return `${open}\n    ${entry},\n  ${close}`;
+                    const withComma = trimmed.endsWith(",") ? trimmed : `${trimmed},`;
+                    return `${open}\n    ${withComma}\n    ${entry},\n  ${close}`;
+                }
+            );
+            if (updated !== src) fs.writeFileSync(path, updated);
+        ' "$GALLERY_LOCALE"
+        success "Added /gallery to src/config/blog.config.ts navigation"
+    else
+        success "/gallery already present in navigation"
+    fi
+
+    EXISTING_IG_USER_ID=$(get_env_var "INSTAGRAM_USER_ID" ".env.local")
+    EXISTING_IG_TOKEN=$(get_env_var "INSTAGRAM_ACCESS_TOKEN" ".env.local")
+    EXISTING_REVALIDATE_SECRET=$(get_env_var "REVALIDATE_SECRET" ".env.local")
+
+    echo ""
+    echo -e "  ${BOLD}Instagram Graph API credentials${NC} (press Enter to skip and fill .env.local later)"
+    IG_USER_ID=$(prompt_with_default "INSTAGRAM_USER_ID" "$EXISTING_IG_USER_ID")
+    IG_TOKEN=$(prompt_with_default "INSTAGRAM_ACCESS_TOKEN" "$EXISTING_IG_TOKEN")
+
+    if [ -n "$EXISTING_REVALIDATE_SECRET" ]; then
+        REVALIDATE_SECRET=$(prompt_with_default "REVALIDATE_SECRET" "$EXISTING_REVALIDATE_SECRET")
+    else
+        GENERATED_SECRET=$(node -e "console.log(require('crypto').randomBytes(16).toString('hex'))")
+        REVALIDATE_SECRET=$(prompt_with_default "REVALIDATE_SECRET" "$GENERATED_SECRET")
+    fi
+
+    [ -n "$IG_USER_ID" ] && set_env_var "INSTAGRAM_USER_ID" "$IG_USER_ID" ".env.local"
+    [ -n "$IG_TOKEN" ] && set_env_var "INSTAGRAM_ACCESS_TOKEN" "$IG_TOKEN" ".env.local"
+    [ -n "$REVALIDATE_SECRET" ] && set_env_var "REVALIDATE_SECRET" "$REVALIDATE_SECRET" ".env.local"
+    [ -f .env.local ] && chmod 600 .env.local
+
+    success "Saved gallery settings to .env.local"
+    echo -e "  ${YELLOW}Tip:${NC} For daily auto-sync, add ${BOLD}SITE_URL${NC} and ${BOLD}REVALIDATE_SECRET${NC} to GitHub Actions Secrets."
+fi
+
+# ─── 6. Obsidian vault ──────────────────────────────────────────────
 
 echo ""
 if [ -d "posts" ] && [ -d ".obsidian" ] && [ -f "dashboard.md" ]; then
@@ -179,7 +238,7 @@ else
     success "Obsidian vault created"
 fi
 
-# ─── 6. First deploy (optional) ──────────────────────────────────────
+# ─── 7. First deploy (optional) ──────────────────────────────────────
 
 echo ""
 if confirm "Deploy to Vercel now?"; then
